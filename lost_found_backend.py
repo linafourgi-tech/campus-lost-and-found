@@ -33,11 +33,58 @@ CREATE TABLE handovers (
 """
 
 
-class CampusLostAndFound:
+class ReportRepository:
+    """Load item reports and matching candidates from SQLite."""
+
     def __init__(self, db):
+        self.db = db
+
+    def find_lost_report(self, student_id, report_id):
+        return self.db.execute(
+            "SELECT * FROM reports WHERE id = ? AND kind = 'lost' AND reporter_id = ?",
+            (report_id, student_id),
+        ).fetchone()
+
+    def match_candidates(self, lost):
+        return self.db.execute(
+            """
+            SELECT id, title, category, location, item_date,
+                   location = ? AS same_location,
+                   ABS(julianday(item_date) - julianday(?)) AS date_distance
+            FROM reports
+            WHERE kind = 'found' AND category = ?
+              AND id NOT IN (SELECT found_report_id FROM handovers)
+            """,
+            (lost["location"], lost["item_date"], lost["category"]),
+        ).fetchall()
+
+    def available_items(self):
+        return self.db.execute(
+            """
+            SELECT id, title, category, location, item_date FROM reports
+            WHERE kind = 'found' AND id NOT IN (SELECT found_report_id FROM handovers)
+            ORDER BY item_date DESC, id
+            """
+        ).fetchall()
+
+
+def rank_by_location_and_date(candidates):
+    """Prioritize the same location, then the nearest date and lowest ID."""
+    return sorted(candidates, key=lambda item: (
+        -item["same_location"],
+        item["date_distance"] is not None,
+        item["date_distance"],
+        item["id"],
+    ))
+
+
+class CampusLostAndFound:
+    def __init__(self, db, matching_strategy=rank_by_location_and_date):
         self.db = db
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA foreign_keys = ON")
+        self.reports = ReportRepository(db)
+        self.matching_strategy = matching_strategy
 
     def require_role(self, actor_id, role):
         actor = self.db.execute(
@@ -48,22 +95,12 @@ class CampusLostAndFound:
 
     def suggest_matches(self, student_id, lost_report_id):
         self.require_role(student_id, "student")
-        lost = self.db.execute(
-            "SELECT * FROM reports WHERE id = ? AND kind = 'lost' AND reporter_id = ?",
-            (lost_report_id, student_id),
-        ).fetchone()
+        lost = self.reports.find_lost_report(student_id, lost_report_id)
         if lost is None:
             raise ValueError("Select one of your own lost reports.")
-        return self.db.execute(
-            """
-            SELECT id, title, category, location, item_date FROM reports
-            WHERE kind = 'found' AND category = ?
-              AND id NOT IN (SELECT found_report_id FROM handovers)
-            ORDER BY (location = ?) DESC,
-                     ABS(julianday(item_date) - julianday(?)), id
-            """,
-            (lost["category"], lost["location"], lost["item_date"]),
-        ).fetchall()
+        ranked = self.matching_strategy(self.reports.match_candidates(lost))
+        public_fields = ("id", "title", "category", "location", "item_date")
+        return [{field: item[field] for field in public_fields} for item in ranked]
 
     def submit_claim(self, student_id, found_report_id, detail):
         self.require_role(student_id, "student")
