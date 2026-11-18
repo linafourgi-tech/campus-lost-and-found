@@ -53,13 +53,7 @@ def create_app(config=None):
     def found_items():
         service = backend()
         service.require_role(session["user_id"], "student")
-        rows = service.db.execute(
-            """
-            SELECT id, title, category, location, item_date FROM reports
-            WHERE kind = 'found' AND id NOT IN (SELECT found_report_id FROM handovers)
-            ORDER BY item_date DESC, id
-            """
-        )
+        rows = service.reports.available_items()
         return jsonify([dict(row) for row in rows])
 
     @routes.get("/reports/lost/<int:report_id>/matches")
