@@ -1,6 +1,82 @@
 # Campus Lost and Found Backend Design
 
-This draft describes the existing Python and SQLite prototype and proposes the Flask interfaces for the shared app. Use it to coordinate Sections 5.7 and 5.8 with the reporting, student interface, and staff interface owners.
+## 5.7 Software Design
+
+The Flask blueprint handles HTTP requests and delegates workflow decisions to `CampusLostAndFound`. The service verifies roles and controls claim review and handover.
+
+### Class diagram
+
+```mermaid
+classDiagram
+    class CampusLostAndFound {
+        +suggest_matches(student_id, lost_report_id)
+        +submit_claim(student_id, found_report_id, detail)
+        +review_claim(staff_id, claim_id, verified)
+        +record_handover(staff_id, claim_id)
+    }
+    class ReportRepository {
+        +find_lost_report(student_id, report_id)
+        +match_candidates(lost)
+        +available_items()
+    }
+    class SQLiteConnection
+    CampusLostAndFound *-- ReportRepository
+    CampusLostAndFound --> SQLiteConnection : claim and handover operations
+    ReportRepository --> SQLiteConnection : report queries
+```
+
+### Claim state machine
+
+```mermaid
+stateDiagram-v2
+    [*] --> Pending : Student submits claim
+    Pending --> Approved : Staff verifies ownership
+    Pending --> Rejected : Staff rejects claim
+    Approved --> Returned : Staff records handover
+    Rejected --> [*]
+    Returned --> [*]
+```
+
+The diagram follows the claim that results in a return. SQLite stores `pending`, `approved`, and `rejected` on the claim. The handover row records the return separately.
+
+### Implemented design patterns
+
+| Pattern | Implementation | Why |
+|---|---|---|
+| Repository | `ReportRepository` supplies lost reports, candidate matches, and available items. | Flask and the matching service reuse report queries through named methods. |
+| Strategy | `CampusLostAndFound` accepts a ranking function. The default prioritizes location, then date distance, then item ID. | The team can change candidate ranking without changing the Flask route or report queries. |
+
+### Component diagram
+
+```mermaid
+flowchart TD
+    UI["Student and staff screens"] --> API["Flask JSON routes"]
+    API --> Service["CampusLostAndFound service"]
+    API --> Repo["ReportRepository"]
+    Service --> Repo
+    Service --> DB["SQLite"]
+    Repo --> DB
+```
+
+### Deployment diagram
+
+```mermaid
+flowchart LR
+    Browser["Student or staff browser"] -->|HTTP for local demo| Host["Computer running Flask"]
+    Host -->|Local file access| File["SQLite database on the same computer"]
+```
+
+## 5.8 Technical Architecture
+
+The application uses three layers. The planned browser screens display forms and results. Flask validates session identity, roles, and JSON and invokes the Python workflow. SQLite persists reports, claims, and handovers using foreign keys and transactional writes. Python and Flask provide a small web stack the team can run locally. SQLite avoids a separate database server for the single-instance demo.
+
+### Architecture diagram
+
+```mermaid
+flowchart TD
+    Presentation["Presentation layer browser screens"] -->|HTTP and JSON| Application["Application layer Flask and Python workflow"]
+    Application -->|SQL| Data["Data layer SQLite"]
+```
 
 ## Database design
 
@@ -48,13 +124,13 @@ sequenceDiagram
     end
 ```
 
-The sequence diagram shows the planned Flask integration. The database operations are exercised by the current standalone prototype.
+The sequence shows the implemented backend routes and their planned use by the student and staff screens.
 
-## Proposed Flask route contracts
+## Flask route contracts
 
 | Method and path | Owner of consuming screen | Behavior |
 |---|---|---|
-| POST /reports | Reporting | Create a lost or found report from kind, title, category, location, and date. |
+| POST /reports | Reporting | Planned integration owned by the reporting teammate. Create a report from kind, title, category, location, and date. |
 | GET /reports/found | Student interface | List available found items with public item fields. |
 | GET /reports/lost/<report_id>/matches | Student interface | List candidates for the signed-in student's own lost report. |
 | POST /reports/found/<report_id>/claims | Student interface | Create a pending claim using a private identifying detail. |
@@ -63,8 +139,14 @@ The sequence diagram shows the planned Flask integration. The database operation
 | POST /staff/claims/<claim_id>/review | Staff interface | Approve or reject a pending claim after staff verification. |
 | POST /staff/claims/<claim_id>/handover | Staff interface | Record the return for an approved claim when the item remains available. |
 
-For the Flask integration, derive the actor's ID from the signed-in session. Check role and report ownership on the server. Keep private claim details out of public listings. Agree on common category and location values and use YYYY-MM-DD dates so matching works across all screens.
+The login integration should derive the actor's ID from the signed-in session. Check role and report ownership on the server. Keep private claim details out of public listings. Agree on common category and location values and use YYYY-MM-DD dates so matching works across all screens.
 
 ## Prototype verification
 
 Run python lost_found_backend.py. The current demo checks match ordering, staff-only claim review, rejection and pending-claim handling, handover, duplicate prevention, and removal of returned items from suggestions.
+
+## Security and data privacy
+
+The implemented endpoints get the user ID from the session and check the database role. Students can request matches only for their own lost reports. Public item responses contain item fields only. Authorized staff can read identifying details on individual claims. The login integration must set the session only after authenticating the user and configure a secret key.
+
+For the class demo, use fictional users and item details. For real campus use, the university would need to define the purpose, access permissions, and retention period for personal data and review the handling of ownership details under KVKK before launch.
