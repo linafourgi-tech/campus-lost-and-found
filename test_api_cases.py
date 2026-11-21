@@ -37,7 +37,7 @@ class ApiCases(unittest.TestCase):
     def claim(self, detail="Blue initials inside"):
         return self.student.post("/reports/found/2/claims", json={"identifying_detail": detail})
 
-    def test_tc04_found_list_hides_returned_and_private_data(self):
+    def test_tc04_found_list_hides_private_data(self):
         items = self.student.get("/reports/found").json
         self.assertEqual({i["id"] for i in items}, {2, 3, 4})
         self.assertNotIn("identifying_detail", items[0])
