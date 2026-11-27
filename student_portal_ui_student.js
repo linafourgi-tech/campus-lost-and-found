@@ -444,8 +444,12 @@ function bindEvents() {
       });
 
       if (res.ok) {
-        showAlert("success", "Your report was submitted successfully.");
+        showAlert("success", `Report #${res.data.id} saved.`);
+        if (reportData.kind === "lost") {
+          els.lostReportIdInput.value = res.data.id;
+        }
         els.reportForm.reset();
+    
       } else {
         showAlert("error", res.data?.error || "Failed to submit report.");
       }
