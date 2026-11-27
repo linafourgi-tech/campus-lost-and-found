@@ -6,6 +6,7 @@ import click
 from flask import Blueprint, Flask, g, jsonify, request, session
 
 from lost_found_backend import CampusLostAndFound, SCHEMA
+from report_routes import add_report_routes
 
 
 def create_app(config=None):
@@ -119,6 +120,8 @@ def create_app(config=None):
         except ValueError as error:
             return jsonify(error=str(error)), 409
         return jsonify(status="returned"), 201
-
+        
+    add_report_routes(routes, backend)
     app.register_blueprint(routes)
+
     return app

@@ -66,6 +66,12 @@ const els = {
   resetClaimBtn: document.getElementById("resetClaimBtn"),
   claimReceiptCard: document.getElementById("claimReceiptCard"),
   claimReceiptJson: document.getElementById("claimReceiptJson"),
+  reportForm: document.getElementById("reportForm"),
+  reportKind: document.getElementById("reportKind"),
+  reportTitle: document.getElementById("reportTitle"),
+  reportCategory: document.getElementById("reportCategory"),
+  reportLocation: document.getElementById("reportLocation"),
+  reportDate: document.getElementById("reportDate"),
 };
 
 function showAlert(type, message) {
@@ -412,7 +418,41 @@ function bindEvents() {
   });
 
   els.claimForm.addEventListener("submit", handleClaimSubmit);
+  els.reportForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
 
+    const reportData = {
+      kind: els.reportKind.value,
+      title: els.reportTitle.value.trim(),
+      category: els.reportCategory.value,
+      location: els.reportLocation.value,
+      item_date: els.reportDate.value
+    };
+
+    if (!reportData.kind || !reportData.title ||
+        !reportData.category || !reportData.location ||
+        !reportData.item_date) {
+      showAlert("warning", "Please complete all required fields.");
+      return;
+    }
+
+    try {
+      const res = await apiRequest(`/reports/${reportData.kind}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(reportData)
+      });
+
+      if (res.ok) {
+        showAlert("success", "Your report was submitted successfully.");
+        els.reportForm.reset();
+      } else {
+        showAlert("error", res.data?.error || "Failed to submit report.");
+      }
+    } catch (err) {
+      showAlert("error", `Network error: ${err.message}`);
+    }
+  });
   els.resetClaimBtn.addEventListener("click", () => {
     els.claimFoundReportId.value = "";
     els.identifyingDetailInput.value = "";

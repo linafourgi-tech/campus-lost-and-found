@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Campus Lost &amp; Found — Student Portal</title>
-  <link rel="stylesheet" href="student.css" />
+  <link rel="stylesheet" href="student_portal_ui_student.css" />
 </head>
 <body>
   <header class="topbar">
@@ -41,6 +41,9 @@
       <button id="tab-claim" class="tab-btn" role="tab" aria-selected="false" data-tab="claim">
         3. Submit Ownership Claim
       </button>
+      <button id="tab-report" class="tab-btn" role="tab" aria-selected="false" data-tab="report">
+    4. Report Lost / Found Item
+</button>
     </nav>
   </header>
 
@@ -177,8 +180,90 @@
         </aside>
       </div>
     </section>
-  </main>
 
-  <script src="student.js"></script>
+<!-- SCREEN 4: REPORT LOST OR FOUND ITEM -->
+<section id="panel-report" class="tab-panel">
+    <div class="panel-header">
+        <div>
+            <h2>Report a Lost or Found Item</h2>
+            <p class="muted">
+                Submit details about an item you lost or found on campus.
+            </p>
+        </div>
+    </div>
+
+    <form id="reportForm" class="card claim-form">
+
+        <div class="field">
+            <label for="reportKind">Report Type *</label>
+            <select id="reportKind" name="kind" required>
+                <option value="">Select report type</option>
+                <option value="lost">I Lost an Item</option>
+                <option value="found">I Found an Item</option>
+            </select>
+        </div>
+
+        <div class="field">
+            <label for="reportTitle">Item Title *</label>
+            <input
+                type="text"
+                id="reportTitle"
+                name="title"
+                placeholder="Example: Black Backpack"
+                required
+            />
+        </div>
+
+        <div class="field">
+            <label for="reportCategory">Category *</label>
+            <select id="reportCategory" name="category" required>
+                <option value="">Select category</option>
+                <option value="Electronics">Electronics</option>
+                <option value="Bags & Backpacks">Bags & Backpacks</option>
+                <option value="IDs & Cards">IDs & Cards</option>
+                <option value="Keys">Keys</option>
+                <option value="Wallets">Wallets</option>
+                <option value="Books & Notes">Books & Notes</option>
+                <option value="Clothing & Accessories">Clothing & Accessories</option>
+                <option value="Other">Other</option>
+            </select>
+        </div>
+
+        <div class="field">
+            <label for="reportLocation">Campus Location *</label>
+            <select id="reportLocation" name="location" required>
+                <option value="">Select location</option>
+                <option value="Main Library">Main Library</option>
+                <option value="Engineering Building">Engineering Building</option>
+                <option value="Student Center">Student Center</option>
+                <option value="Cafeteria">Cafeteria</option>
+                <option value="Sports Complex">Sports Complex</option>
+                <option value="Lecture Hall B">Lecture Hall B</option>
+            </select>
+        </div>
+
+        <div class="field">
+            <label for="reportDate">Date Lost or Found *</label>
+            <input
+                type="date"
+                id="reportDate"
+                name="item_date"
+                required
+            />
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">
+                Submit Report
+            </button>
+            <button type="reset" class="btn btn-ghost">
+                Clear Form
+            </button>
+        </div>
+
+    </form>
+</section>
+  </main>
+  <script src="student_portal_ui_student.js"></script>
 </body>
 </html>
