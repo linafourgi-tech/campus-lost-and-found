@@ -136,26 +136,71 @@ function renderDetail() {
   els.handoverBtn.disabled = !(status === "approved" && !itemReturned(list));
 }
 
+function setActionsDisabled(disabled) {
+  els.approveBtn.disabled = disabled;
+  els.rejectBtn.disabled = disabled;
+  els.handoverBtn.disabled = disabled;
+}
+
+// Show an empty panel for the selected claim and keep the buttons disabled.
+function showPlaceholder(id, message) {
+  state.detail = null;
+  els.claimDetail.classList.remove("hidden");
+  els.detailTitle.textContent = `Claim #${id}`;
+  els.detailMeta.innerHTML = "";
+  els.detailText.textContent = message;
+  setActionsDisabled(true);
+}
+
 async function openClaim(id) {
   state.selectedId = id;
   renderClaims();
-  const res = await apiRequest(`/staff/claims/${id}`);
-  if (!res.ok) { showAlert("error", errorText(res)); return; }
+  showPlaceholder(id, "Loading claim details...");
+
+  let res;
+  try {
+    res = await apiRequest(`/staff/claims/${id}`);
+  } catch (err) {
+    if (state.selectedId !== id) return;
+    showPlaceholder(id, "Could not load this claim.");
+    showAlert("error", `Cannot reach the server: ${err.message}`);
+    return;
+  }
+
+  // Another claim was selected while this one was loading: ignore this answer.
+  if (state.selectedId !== id) return;
+
+  if (!res.ok) {
+    showPlaceholder(id, "Could not load this claim.");
+    showAlert("error", errorText(res));
+    return;
+  }
   hideAlert();
   state.detail = res.data;
   renderDetail();
 }
 
 async function postAction(path, body, successMessage) {
-  const res = await apiRequest(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) { showAlert(res.status === 409 ? "warning" : "error", errorText(res)); return; }
-  showAlert("success", successMessage);
-  await loadClaims();
-  if (state.selectedId) await openClaim(state.selectedId);
+  if (!state.detail) return;
+  setActionsDisabled(true);
+  try {
+    const res = await apiRequest(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      showAlert(res.status === 409 ? "warning" : "error", errorText(res));
+      renderDetail();
+      return;
+    }
+    await loadClaims();
+    if (state.selectedId) await openClaim(state.selectedId);
+    showAlert("success", successMessage);
+  } catch (err) {
+    showAlert("error", `Cannot reach the server: ${err.message}`);
+    renderDetail();
+  }
 }
 
 els.approveBtn.addEventListener("click", () =>
