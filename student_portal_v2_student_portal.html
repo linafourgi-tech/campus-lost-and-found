@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Campus Lost &amp; Found — Student Portal</title>
+  <link id="mainStylesheet" rel="stylesheet" href="student.css" />
+  <script>
+    // Automatic stylesheet fallback if hosted under Flask /static/ or alternative filename
+    (function () {
+      const link = document.getElementById("mainStylesheet");
+      const fallbacks = ["static/student.css", "../static/student.css", "style.css", "styles.css"];
+      let idx = 0;
+      link.addEventListener("error", function () {
+        if (idx < fallbacks.length) {
+          link.href = fallbacks[idx++];
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">CLF</span>
+        <div>
+          <h1>Campus Lost &amp; Found</h1>
+          <p class="subtitle">Student Portal — Found Items, Suggested Matches &amp; Ownership Claims</p>
+        </div>
+      </div>
+
+      <div class="session-panel" aria-label="Student Session Controls">
+        <label class="field-inline">
+          <span>API Base URL</span>
+          <input id="apiBaseInput" type="text" value="" placeholder="Same origin (e.g. http://127.0.0.1:5000)" />
+        </label>
+        <label class="field-inline">
+          <span>Student ID</span>
+          <input id="studentIdInput" type="number" min="1" value="1" />
+        </label>
+        <button id="applySessionBtn" type="button" class="btn btn-secondary">Set Session</button>
+        <span id="sessionStatus" class="status-pill status-neutral">Session Ready</span>
+      </div>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Student Portal Sections">
+      <button id="tab-browse" class="tab-btn active" role="tab" aria-selected="true" data-tab="browse">
+        1. Browse Found Items
+      </button>
+      <button id="tab-matches" class="tab-btn" role="tab" aria-selected="false" data-tab="matches">
+        2. Suggested Matches
+      </button>
+      <button id="tab-claim" class="tab-btn" role="tab" aria-selected="false" data-tab="claim">
+        3. Submit Ownership Claim
+      </button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="globalAlert" class="alert hidden" role="alert" aria-live="polite"></div>
+
+    <!-- SCREEN 1: BROWSE FOUND ITEMS (US-03 / UC-03) -->
+    <section id="panel-browse" class="tab-panel active" role="tabpanel" aria-labelledby="tab-browse">
+      <div class="panel-header">
+        <div>
+          <h2>Available Found Items</h2>
+          <p class="muted">Browse public found-item listings on campus. Private ownership details are never shown publicly.</p>
+        </div>
+        <button id="refreshFoundBtn" type="button" class="btn btn-primary">Refresh Listings</button>
+      </div>
+
+      <form id="filterForm" class="filter-bar">
+        <label class="field">
+          <span>Category</span>
+          <select id="filterCategory">
+            <option value="">All Categories</option>
+            <option value="Electronics">Electronics</option>
+            <option value="Bags &amp; Backpacks">Bags &amp; Backpacks</option>
+            <option value="IDs &amp; Cards">IDs &amp; Cards</option>
+            <option value="Keys">Keys</option>
+            <option value="Wallets">Wallets</option>
+            <option value="Books &amp; Notes">Books &amp; Notes</option>
+            <option value="Clothing &amp; Accessories">Clothing &amp; Accessories</option>
+            <option value="Other">Other</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Campus Location</span>
+          <select id="filterLocation">
+            <option value="">All Locations</option>
+            <option value="Main Library">Main Library</option>
+            <option value="Engineering Building">Engineering Building</option>
+            <option value="Student Center">Student Center</option>
+            <option value="Cafeteria">Cafeteria</option>
+            <option value="Sports Complex">Sports Complex</option>
+            <option value="Lecture Hall B">Lecture Hall B</option>
+          </select>
+        </label>
+
+        <label class="field field-grow">
+          <span>Keyword Search</span>
+          <input id="filterKeyword" type="search" placeholder="Search title, category, or location..." />
+        </label>
+
+        <div class="filter-actions">
+          <button id="clearFiltersBtn" type="button" class="btn btn-ghost">Clear</button>
+        </div>
+      </form>
+
+      <div id="foundItemsMeta" class="results-meta">Loading found items...</div>
+      <div id="foundItemsGrid" class="cards-grid"></div>
+    </section>
+
+    <!-- SCREEN 2: SUGGESTED MATCHES (US-04 / UC-04) -->
+    <section id="panel-matches" class="tab-panel" role="tabpanel" aria-labelledby="tab-matches">
+      <div class="panel-header">
+        <div>
+          <h2>Suggested Matches for Your Lost Report</h2>
+          <p class="muted">Candidates share your lost report's category, exclude already-returned items, and rank by location, closest item date, and report ID.</p>
+        </div>
+      </div>
+
+      <form id="matchesForm" class="inline-form card">
+        <label class="field">
+          <span>Lost Report ID</span>
+          <input id="lostReportIdInput" type="number" min="1" placeholder="e.g. 1" required />
+        </label>
+        <button type="submit" class="btn btn-primary">Load Suggested Matches</button>
+        <button id="browseAllFallbackBtn" type="button" class="btn btn-secondary">Browse All Found Items</button>
+      </form>
+
+      <div id="matchesMeta" class="results-meta">Enter a Lost Report ID to fetch ranked match suggestions.</div>
+      <div id="matchesGrid" class="cards-grid"></div>
+    </section>
+
+    <!-- SCREEN 3: SUBMIT OWNERSHIP CLAIM (US-05 / UC-05) -->
+    <section id="panel-claim" class="tab-panel" role="tabpanel" aria-labelledby="tab-claim">
+      <div class="panel-header">
+        <div>
+          <h2>Submit Ownership Claim</h2>
+          <p class="muted">Provide specific private details that help campus staff verify that the found item belongs to you.</p>
+        </div>
+      </div>
+
+      <div class="claim-layout">
+        <form id="claimForm" class="card claim-form" novalidate>
+          <div class="field">
+            <label for="claimFoundReportId">Found Report ID *</label>
+            <input id="claimFoundReportId" name="found_report_id" type="number" min="1" placeholder="Select an item or enter Found Report ID" required />
+            <small id="selectedItemHint" class="hint">Tip: Click "Claim This Item" on any found item or match card to prefill this ID.</small>
+          </div>
+
+          <div id="selectedItemPreview" class="selected-preview hidden"></div>
+
+          <div class="field">
+            <label for="identifyingDetailInput">Private Identifying Detail (Proof of Ownership) *</label>
+            <textarea
+              id="identifyingDetailInput"
+              name="identifying_detail"
+              rows="5"
+              placeholder="Example: Lock screen wallpaper, unique sticker or scratch, serial/last digits, contents inside wallet or pouch..."
+              required
+            ></textarea>
+            <small class="hint">Required: Cannot be blank. Only authorized campus staff can view this text during claim review.</small>
+          </div>
+
+          <div id="claimFormError" class="field-error hidden"></div>
+
+          <div class="form-actions">
+            <button id="submitClaimBtn" type="submit" class="btn btn-primary">Submit Ownership Claim</button>
+            <button id="resetClaimBtn" type="button" class="btn btn-ghost">Reset Form</button>
+          </div>
+        </form>
+
+        <aside class="card claim-sidebar">
+          <h3>Claim &amp; Verification Rules</h3>
+          <ul class="info-list">
+            <li><strong>Endpoint:</strong> <code>POST /reports/found/&lt;report_id&gt;/claims</code></li>
+            <li><strong>Payload:</strong> <code>{"identifying_detail": "..."}</code></li>
+            <li><strong>Initial Status:</strong> Saved as <code>pending</code> for staff review.</li>
+            <li><strong>Already Returned (409):</strong> If the item has already been handed over, the server blocks duplicate claims.</li>
+            <li><strong>Session &amp; Role (401 / 403):</strong> Requires an active student session and ownership permissions.</li>
+          </ul>
+          <div id="claimReceiptCard" class="receipt-box hidden">
+            <h4>Latest Claim Receipt</h4>
+            <pre id="claimReceiptJson"></pre>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Load student.js directly, with automatic fallback if hosted in Flask /static/ or alternative filename
+    (function () {
+      const candidates = ["student.js", "static/student.js", "../static/student.js", "app.js", "script.js"];
+      let idx = 0;
+      function loadNext() {
+        if (idx >= candidates.length) return;
+        const s = document.createElement("script");
+        s.src = candidates[idx++];
+        s.onerror = loadNext;
+        document.body.appendChild(s);
+      }
+      loadNext();
+    })();
+  </script>
+</body>
+</html>
