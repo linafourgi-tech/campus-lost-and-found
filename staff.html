@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Campus Lost &amp; Found — Staff Portal</title>
+  <link rel="stylesheet" href="student_portal_ui_student.css">
+  <link rel="stylesheet" href="staff.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">CLF</span>
+        <div>
+          <h1>Campus Lost &amp; Found</h1>
+          <p class="subtitle">Staff Portal — Review Claims &amp; Record Handovers</p>
+        </div>
+      </div>
+      <div class="session-panel" aria-label="Staff Session Controls">
+        <label class="field-inline">
+          <span>API Base URL</span>
+          <input id="apiBaseInput" type="text" placeholder="Same origin (e.g. http://127.0.0.1:5000)" />
+        </label>
+        <button id="applySessionBtn" type="button" class="btn btn-secondary">Apply</button>
+        <span id="sessionStatus" class="status-pill status-neutral">Not loaded</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="globalAlert" class="alert hidden" role="alert" aria-live="polite"></div>
+
+    <div class="panel-header">
+      <div>
+        <h2>Claims</h2>
+        <p class="muted">Open a claim, compare the private detail with the item, then approve or reject. Record the handover only after the item is physically returned.</p>
+      </div>
+      <button id="refreshClaimsBtn" type="button" class="btn btn-primary">Refresh claims</button>
+    </div>
+
+    <form class="filter-bar" onsubmit="return false">
+      <label class="field">
+        <span>Status</span>
+        <select id="statusFilter">
+          <option value="">All</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+        </select>
+      </label>
+    </form>
+
+    <div id="claimsMeta" class="results-meta">Loading claims...</div>
+
+    <div class="staff-layout">
+      <div id="claimsList" class="cards-grid staff-list"></div>
+
+      <aside id="claimDetail" class="card hidden" aria-live="polite">
+        <h3 id="detailTitle"></h3>
+        <ul id="detailMeta" class="meta-list"></ul>
+        <h4>Private identifying detail</h4>
+        <p id="detailText" class="detail-text"></p>
+        <div class="form-actions">
+          <button id="approveBtn" type="button" class="btn btn-primary">Approve claim</button>
+          <button id="rejectBtn" type="button" class="btn btn-ghost">Reject claim</button>
+          <button id="handoverBtn" type="button" class="btn btn-primary">Record handover</button>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script src="staff.js"></script>
+</body>
+</html>
