@@ -2,7 +2,7 @@
 
 Usage (after `python -m flask --app app init-db`):  python seed_demo.py
 It refuses to touch a database that already has users, so it cannot overwrite real data.
-Users: 1, 3 = students; 2 = staff. Login (Role 3/4/5) must set session["user_id"] to one of these IDs.
+Users: 1 and 3 are students, 2 is staff. Categories and locations match the report form.
 """
 from pathlib import Path
 import sqlite3
@@ -12,10 +12,10 @@ DB = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("instance") / "lost_found.
 
 USERS = [(1, "student"), (2, "staff"), (3, "student")]
 REPORTS = [  # id, reporter_id, kind, title, category, location, item_date
-    (1, 1, "lost", "Black backpack", "bag", "Library", "2026-11-16"),
-    (2, 3, "found", "Black backpack", "bag", "Library", "2026-11-16"),
-    (3, 3, "found", "Grey backpack", "bag", "Cafeteria", "2026-11-15"),
-    (4, 3, "found", "Car keys", "keys", "Library", "2026-11-16"),
+    (1, 1, "lost", "Black backpack", "Bags & Backpacks", "Main Library", "2026-11-26"),
+    (2, 3, "found", "Black laptop backpack", "Bags & Backpacks", "Main Library", "2026-11-26"),
+    (3, 3, "found", "Grey backpack", "Bags & Backpacks", "Cafeteria", "2026-11-25"),
+    (4, 3, "found", "Car keys", "Keys", "Student Center", "2026-11-26"),
 ]
 
 if not DB.exists():
