@@ -6,6 +6,8 @@ import click
 from flask import Blueprint, Flask, g, jsonify, request, session
 
 from lost_found_backend import CampusLostAndFound, SCHEMA
+from demo_session import demo
+from frontend_routes import frontend
 from report_routes import add_report_routes
 
 
@@ -17,6 +19,8 @@ def create_app(config=None):
     app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
     if config:
         app.config.update(config)
+    if app.config.get("DEMO_MODE") and not app.config.get("SECRET_KEY"):
+        raise RuntimeError("DEMO_MODE needs a session key. Set FLASK_SECRET_KEY first.")
 
     def backend():
         if "backend" not in g:
@@ -123,5 +127,8 @@ def create_app(config=None):
         
     add_report_routes(routes, backend)
     app.register_blueprint(routes)
+    app.register_blueprint(frontend)
+    if app.config.get("DEMO_MODE"):  # off by default; see demo_session.py
+        app.register_blueprint(demo)
 
     return app

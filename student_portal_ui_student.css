@@ -475,3 +475,4 @@ body {
     grid-template-columns: 1fr;
   }
 }
+.status-error { background: var(--error-bg); color: var(--error-text); }

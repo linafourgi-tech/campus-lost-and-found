@@ -7,3 +7,4 @@
 .detail-text { background: var(--surface-alt); border-left: 4px solid var(--primary); padding: 10px 12px; border-radius: 6px; white-space: pre-wrap; word-break: break-word; }
 #claimDetail h4 { margin: 14px 0 6px; }
 @media (max-width: 820px) { .staff-layout { grid-template-columns: 1fr; } }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
