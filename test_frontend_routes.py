@@ -23,6 +23,19 @@ class LocalRefs(HTMLParser):
                 self.refs.append(value)
 
 
+class LinkFinder(HTMLParser):
+    """Finds the Switch Account link: (href, class, id)."""
+
+    def __init__(self):
+        super().__init__()
+        self.found = []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "a" and a.get("id") == "switchAccountLink":
+            self.found.append((a.get("href"), a.get("class"), a.get("id")))
+
+
 class Base(unittest.TestCase):
     demo = False
 
@@ -130,6 +143,65 @@ class DemoOn(Base):
     def test_fe13_demo_mode_requires_a_secret_key(self):
         with self.assertRaises(RuntimeError):
             create_app({"DATABASE": ":memory:", "DEMO_MODE": True, "SECRET_KEY": None})
+
+
+PAGES = ("student_portal_ui_student_portal.html", "staff.html")
+
+
+class SwitchAccount(Base):
+    def page(self, name):
+        return (Path(__file__).parent / name).read_text(encoding="utf-8")
+
+    def test_fe14_old_student_session_controls_are_gone(self):
+        html = self.page("student_portal_ui_student_portal.html")
+        js = self.page("student_portal_ui_student.js")
+        for needle in ("studentIdInput", "applySessionBtn", "Set Session", "Student ID", "apiBaseInput"):
+            with self.subTest(needle=needle):
+                self.assertNotIn(needle, html)
+                self.assertNotIn(needle, js)
+        self.assertNotIn("X-Student-Id", js)
+
+    def test_fe15_both_pages_have_a_switch_account_link_to_demo(self):
+        for name in PAGES:
+            with self.subTest(page=name):
+                parser = LinkFinder()
+                parser.feed(self.page(name))
+                self.assertEqual(parser.found, [("/demo", "btn btn-secondary hidden", "switchAccountLink")])
+
+    def test_fe16_link_is_hidden_when_demo_mode_is_off(self):
+        for path in ("/student", "/staff"):
+            with self.subTest(page=path), self.client.get(path) as r:
+                parser = LinkFinder()
+                parser.feed(r.get_data(as_text=True))
+                self.assertEqual(parser.found, [("/demo", "btn btn-secondary hidden", "switchAccountLink")])
+        self.assertEqual(self.client.head("/demo").status_code, 404)
+        for name in ("student_portal_ui_student.js", "staff.js"):
+            self.assertNotIn("/demo", self.page(name))   # no probe request, so no 404 in the browser console
+
+
+class SwitchAccountDemo(Base):
+    demo = True
+
+    def test_fe17_demo_page_is_reachable_and_link_is_visible_when_enabled(self):
+        self.assertEqual(self.client.head("/demo").status_code, 200)
+        for path in ("/student", "/staff"):
+            with self.subTest(page=path), self.client.get(path) as r:
+                parser = LinkFinder()
+                parser.feed(r.get_data(as_text=True))
+                self.assertEqual(parser.found, [("/demo", "btn btn-secondary", "switchAccountLink")])
+
+    def test_fe18_switching_accounts_replaces_the_session_each_time(self):
+        def roles():
+            return (self.client.get("/reports/found").status_code, self.client.get("/staff/claims").status_code)
+        self.client.post("/demo/login/1")
+        self.assertEqual(roles(), (200, 403))          # student
+        self.client.get("/demo")                         # Switch Account link target
+        self.client.post("/demo/login/2")
+        self.assertEqual(roles(), (403, 200))          # staff
+        self.client.post("/demo/login/3")
+        self.assertEqual(roles(), (200, 403))          # another student
+        with self.client.session_transaction() as s:
+            self.assertEqual(s["user_id"], 3)
 
 
 if __name__ == "__main__":

@@ -1,15 +1,10 @@
 const state = {
-  apiBase: "",
-  studentId: "1",
   foundItems: [],
   matches: [],
   selectedItem: null,
 };
 
 const els = {
-  apiBaseInput: document.getElementById("apiBaseInput"),
-  studentIdInput: document.getElementById("studentIdInput"),
-  applySessionBtn: document.getElementById("applySessionBtn"),
   sessionStatus: document.getElementById("sessionStatus"),
   globalAlert: document.getElementById("globalAlert"),
   tabButtons: Array.from(document.querySelectorAll(".tab-btn")),
@@ -66,23 +61,14 @@ function setActiveTab(tabName) {
 }
 
 function buildUrl(path) {
-  const base = state.apiBase.trim().replace(/\/+$/, "");
-  return base ? `${base}${path}` : path;
-}
-
-function defaultHeaders(extra = {}) {
-  const headers = { ...extra };
-  if (state.studentId) {
-    headers["X-Student-Id"] = String(state.studentId);
-  }
-  return headers;
+  return path;
 }
 
 async function apiRequest(path, options = {}) {
   const response = await fetch(buildUrl(path), {
     credentials: "include",
     ...options,
-    headers: defaultHeaders(options.headers || {}),
+    headers: options.headers || {},
   });
 
   let data = null;
@@ -352,13 +338,6 @@ async function handleClaimSubmit(event) {
 function bindEvents() {
   els.tabButtons.forEach((btn) => {
     btn.addEventListener("click", () => setActiveTab(btn.dataset.tab));
-  });
-
-  els.applySessionBtn.addEventListener("click", () => {
-    state.apiBase = els.apiBaseInput.value.trim();
-    state.studentId = els.studentIdInput.value.trim() || "1";
-    hideAlert();
-    loadFoundItems();
   });
 
   els.refreshFoundBtn.addEventListener("click", loadFoundItems);

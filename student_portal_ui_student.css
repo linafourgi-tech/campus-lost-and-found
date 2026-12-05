@@ -476,3 +476,5 @@ body {
   }
 }
 .status-error { background: var(--error-bg); color: var(--error-text); }
+a.btn { text-decoration: none; }
+a.btn:not(.hidden) { display: inline-block; }

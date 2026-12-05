@@ -17,17 +17,9 @@
         </div>
       </div>
 
-      <div class="session-panel" aria-label="Student Session Controls">
-        <label class="field-inline">
-          <span>API Base URL</span>
-          <input id="apiBaseInput" type="text" value="" placeholder="Same origin (e.g. http://127.0.0.1:5000)" />
-        </label>
-        <label class="field-inline">
-          <span>Student ID</span>
-          <input id="studentIdInput" type="number" min="1" value="1" />
-        </label>
-        <button id="applySessionBtn" type="button" class="btn btn-secondary">Set Session</button>
+      <div class="session-panel" aria-label="Student Session">
         <span id="sessionStatus" class="status-pill status-neutral">Checking session…</span>
+        <a id="switchAccountLink" class="btn btn-secondary hidden" href="/demo">Switch Account</a>
       </div>
     </div>
 
