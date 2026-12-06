@@ -1,46 +1,10 @@
 const state = {
-  apiBase: "",
-  studentId: "1",
   foundItems: [],
   matches: [],
   selectedItem: null,
 };
 
-const DEMO_FOUND_ITEMS = [
-  {
-    id: 101,
-    title: "Black Laptop Backpack",
-    category: "Bags & Backpacks",
-    location: "Main Library",
-    item_date: "2026-11-20",
-  },
-  {
-    id: 102,
-    title: "Student ID Card",
-    category: "IDs & Cards",
-    location: "Engineering Building",
-    item_date: "2026-11-21",
-  },
-  {
-    id: 103,
-    title: "Wireless Earbuds Case",
-    category: "Electronics",
-    location: "Student Center",
-    item_date: "2026-11-22",
-  },
-  {
-    id: 104,
-    title: "Dorm & Lab Keyring",
-    category: "Keys",
-    location: "Lecture Hall B",
-    item_date: "2026-11-19",
-  },
-];
-
 const els = {
-  apiBaseInput: document.getElementById("apiBaseInput"),
-  studentIdInput: document.getElementById("studentIdInput"),
-  applySessionBtn: document.getElementById("applySessionBtn"),
   sessionStatus: document.getElementById("sessionStatus"),
   globalAlert: document.getElementById("globalAlert"),
   tabButtons: Array.from(document.querySelectorAll(".tab-btn")),
@@ -97,23 +61,14 @@ function setActiveTab(tabName) {
 }
 
 function buildUrl(path) {
-  const base = state.apiBase.trim().replace(/\/+$/, "");
-  return base ? `${base}${path}` : path;
-}
-
-function defaultHeaders(extra = {}) {
-  const headers = { ...extra };
-  if (state.studentId) {
-    headers["X-Student-Id"] = String(state.studentId);
-  }
-  return headers;
+  return path;
 }
 
 async function apiRequest(path, options = {}) {
   const response = await fetch(buildUrl(path), {
     credentials: "include",
     ...options,
-    headers: defaultHeaders(options.headers || {}),
+    headers: options.headers || {},
   });
 
   let data = null;
@@ -218,25 +173,35 @@ function renderFoundItems() {
   });
 }
 
+function setSessionPill(ok, label) {
+  els.sessionStatus.textContent = label;
+  els.sessionStatus.className = ok ? "status-pill status-ok" : "status-pill status-error";
+}
+
 async function loadFoundItems() {
   els.foundItemsMeta.textContent = "Loading available found items...";
   try {
     const res = await apiRequest("/reports/found");
+    if (res.status === 401 || res.status === 403) {
+      state.foundItems = [];
+      renderFoundItems();
+      els.foundItemsMeta.textContent = "Not signed in as a student.";
+      setSessionPill(false, "Not signed in");
+      showAlert("error", `You are not signed in as a student (HTTP ${res.status}). Sign in first, then press Refresh Listings.`);
+      return;
+    }
     if (!res.ok) {
-      if (res.status === 401 || res.status === 403) {
-        showAlert("warning", `Session check returned HTTP ${res.status}. Showing sample listings until backend session is active.`);
-        state.foundItems = DEMO_FOUND_ITEMS;
-        renderFoundItems();
-        return;
-      }
       throw new Error(res.data?.error || res.data?.message || `HTTP ${res.status}`);
     }
     state.foundItems = normalizeListPayload(res.data);
     renderFoundItems();
+    setSessionPill(true, "Signed in (student)");
   } catch (err) {
-    state.foundItems = DEMO_FOUND_ITEMS;
+    state.foundItems = [];
     renderFoundItems();
-    showAlert("info", `Backend /reports/found unreachable (${err.message}). Loaded local preview items so you can test filtering and claim selection.`);
+    els.foundItemsMeta.textContent = "Could not load found items.";
+    setSessionPill(false, "Not connected");
+    showAlert("error", `Could not load found items (${err.message}).`);
   }
 }
 
@@ -281,9 +246,10 @@ async function loadMatches(lostReportId) {
     state.matches = normalizeListPayload(res.data);
     renderMatches(lostReportId, state.matches);
   } catch (err) {
-    const fallbackMatches = DEMO_FOUND_ITEMS.slice(0, 2);
-    renderMatches(lostReportId, fallbackMatches);
-    showAlert("info", `Could not reach /reports/lost/${lostReportId}/matches (${err.message}). Showing sample ranked candidates.`);
+    state.matches = [];
+    els.matchesGrid.innerHTML = "";
+    els.matchesMeta.textContent = `Unable to load matches for Lost Report #${lostReportId}.`;
+    showAlert("error", `Could not load matches (${err.message}).`);
   }
 }
 
@@ -372,15 +338,6 @@ async function handleClaimSubmit(event) {
 function bindEvents() {
   els.tabButtons.forEach((btn) => {
     btn.addEventListener("click", () => setActiveTab(btn.dataset.tab));
-  });
-
-  els.applySessionBtn.addEventListener("click", () => {
-    state.apiBase = els.apiBaseInput.value.trim();
-    state.studentId = els.studentIdInput.value.trim() || "1";
-    els.sessionStatus.textContent = `Student #${state.studentId}`;
-    els.sessionStatus.className = "status-pill status-ok";
-    hideAlert();
-    loadFoundItems();
   });
 
   els.refreshFoundBtn.addEventListener("click", loadFoundItems);
