@@ -35,8 +35,46 @@ Without that variable the page does not exist and every API route answers 401 un
 A real login still has to be added before any real use.
 
 ## Run the tests
+
+**Important:** Run the automated tests in a new PowerShell window, separate from the window where you started the application with Demo Mode enabled.
+
+Demo Mode is enabled in the application window using:
+
+```powershell
+$env:FLASK_DEMO_MODE = "1"
+```
+
+This environment variable applies only to the current PowerShell window. Some automated tests check that Demo Mode is disabled by default. If you run those tests in the same window while `FLASK_DEMO_MODE` is still set to `1`, two tests may fail because Demo Mode remains enabled.
+
+To avoid this:
+
+1. Open a new PowerShell window.
+2. Navigate to the project folder.
+3. Activate the virtual environment:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+4. Run the automated tests:
+
 ```powershell
 python -m unittest -v test_flask_backend test_api_cases test_edge_cases test_staff_claims test_report_routes test_frontend_routes
+```
+
+**Expected result:** 62 tests pass.
+
+Alternatively, if you want to use the same PowerShell window, disable Demo Mode before running the tests:
+
+```powershell
+Remove-Item Env:FLASK_DEMO_MODE -ErrorAction SilentlyContinue
+```
+
+Demo Mode should remain disabled in production.
+
+To run the backend directly:
+
+```powershell
 python lost_found_backend.py
 ```
 
